@@ -15,7 +15,10 @@ const requests = new client.Counter({
   labelNames: ['method', 'status'],
 });
 app.use((req, res, next) => {
-  res.on('finish', () => requests.inc({ method: req.method, status: res.statusCode }));
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
 
@@ -27,9 +30,10 @@ app.get('/api/todolist', (req, res) => {
 // Add
 app.post('/api/todolist/row/:id', (req, res) => {
   const { id } = req.params;
-  const { title, done = false } = req.body ?? {};
-  if (typeof title !== 'string' || !title.trim() || typeof done !== 'boolean') {
-    return res.status(400).json({ error: 'title (text) is required, done must be true/false' });
+  const { title= "New Todo", done } = req.body ?? {};
+  title.trim();
+  if (typeof title !== 'string' || typeof done !== 'boolean') {
+    return res.status(400).json({ error: 'title is required, done must be true/false' });
   }
   if (todos.has(id)) return res.status(409).json({ error: 'id already exists' });
   const todo = { id, title, done };
