@@ -18,6 +18,7 @@ app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type');
+  res.on('finish', () => requests.inc({ method: req.method, status: res.statusCode }));
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
@@ -30,19 +31,18 @@ app.get('/api/todolist', (req, res) => {
 // Add
 app.post('/api/todolist/row/:id', (req, res) => {
   const { id } = req.params;
-  const { title= "New Todo", done } = req.body ?? {};
-  title.trim();
-  if (typeof title !== 'string' || typeof done !== 'boolean') {
+  const { title = 'New Todo', done = false } = req.body ?? {};
+  if (typeof title !== 'string' || !title.trim() || typeof done !== 'boolean') {
     return res.status(400).json({ error: 'title is required, done must be true/false' });
   }
   if (todos.has(id)) return res.status(409).json({ error: 'id already exists' });
-  const todo = { id, title, done };
+  const todo = { id, title: title.trim(), done };
   todos.set(id, todo);
   res.status(201).json(todo);
 });
 
 // Rename and/or change true/false
-app.put('/api/todolist/row/:id', (req, res) => {
+app.patch('/api/todolist/row/:id', (req, res) => {
   const todo = todos.get(req.params.id);
   if (!todo) return res.status(404).json({ error: 'not found' });
   const { title, done } = req.body ?? {};

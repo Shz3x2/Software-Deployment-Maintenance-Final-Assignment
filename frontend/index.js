@@ -1,7 +1,7 @@
 const BASE_URL = "http://localhost:8000/api/";
 
 const API_BASE = BASE_URL.endsWith("/") ? BASE_URL : `${BASE_URL}/`;
-const HEALTH_URL = new URL("/heath", API_BASE).toString();
+const HEALTH_URL = new URL("/health", API_BASE).toString();
 
 const healthBtn = document.getElementById("health-btn");
 const healthStatus = document.getElementById("health-status");
@@ -15,7 +15,7 @@ const todoListEl = document.getElementById("todo-list");
 let todos = [];
 
 function setStatus(message) {
-  statusEl.titleContent = message;
+  statusEl.textContent = message;
 }
 
 function normalizeTodos(data) {
@@ -36,15 +36,15 @@ function renderTodos() {
 
   if (todos.length === 0) {
     const li = document.createElement("li");
-    li.titleContent = "No items.";
+    li.textContent = "No items.";
     todoListEl.appendChild(li);
     return;
   }
 
   for (const item of todos) {
     const id = item.id ?? "";
-    const title = item.title ?? item.title ?? item.name ?? JSON.stringify(item);
-    const done = Boolean(item.done ?? item.done);
+    const title = item.title ?? item.name ?? JSON.stringify(item);
+    const done = Boolean(item.done);
 
     const li = document.createElement("li");
 
@@ -52,24 +52,24 @@ function renderTodos() {
     checkbox.type = "checkbox";
     checkbox.checked = done;
     checkbox.addEventListener("change", () =>
-      updateTodo(id, { ...item, title, done: checkbox.checked })
+      updateTodo(id, { title, done: checkbox.checked })
     );
 
     const label = document.createElement("span");
-    label.titleContent = ` [${id}] ${title} `;
+    label.textContent = ` [${id}] ${title} `;
 
     const editBtn = document.createElement("button");
     editBtn.type = "button";
-    editBtn.titleContent = "Edit";
+    editBtn.textContent = "Edit";
     editBtn.addEventListener("click", () => {
       const nextTitle = prompt("Edit todo title:", title);
       if (nextTitle === null || !nextTitle.trim()) return;
-      updateTodo(id, { ...item, title: nextTitle.trim(), done });
+      updateTodo(id, { title: nextTitle.trim(), done });
     });
 
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
-    deleteBtn.titleContent = "Delete";
+    deleteBtn.textContent = "Delete";
     deleteBtn.addEventListener("click", () => deleteTodo(id));
 
     li.append(checkbox, label, editBtn, " ", deleteBtn);
@@ -77,25 +77,26 @@ function renderTodos() {
   }
 }
 
-// GET /heath
+// GET /health
 async function checkHealth() {
-  healthStatus.titleContent = "Checking...";
+  healthStatus.textContent = "Checking...";
   try {
     const res = await fetch(HEALTH_URL, { method: "GET" });
-    const title = await res.text();
-    healthStatus.titleContent = `${res.status} ${res.statusText} - ${title || "OK"}`;
+    const body = await res.text();
+    healthStatus.textContent = `${res.status} ${res.statusText} - ${body || "OK"}`;
   } catch (err) {
-    healthStatus.titleContent = `Error: ${err.message}`;
+    healthStatus.textContent = `Error: ${err.message}`;
   }
 }
 
-// GET /api/todolist/
+// GET /api/todolist
 async function getTodoList() {
   setStatus("Loading todolist...");
   try {
-    const res = await fetch(`${API_BASE}todolist/`, { method: "GET" });
+    const res = await fetch(`${API_BASE}todolist`, { method: "GET" });
     if (!res.ok) {
-      setStatus(`GET /api/todolist/ failed: ${res.status} ${res.statusText}`);
+      const errText = await res.text();
+      setStatus(`GET /api/todolist failed: ${res.status} ${res.statusText} ${errText}`);
       return;
     }
     const data = await res.json();
@@ -115,10 +116,11 @@ async function addTodo(id, title) {
     const res = await fetch(`${API_BASE}todolist/row/${encodeURIComponent(id)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, title: title.trim(), done: false }),
+      body: JSON.stringify({ title: title.trim(), done: false }),
     });
     if (!res.ok) {
-      setStatus(`POST /api/todolist/row/${id} failed: ${res.status} ${res.statusText}`);
+      const errText = await res.text();
+      setStatus(`POST /api/todolist/row/${id} failed: ${res.status} ${res.statusText} ${errText}`);
       return;
     }
     setStatus(`Added row ${id}.`);
@@ -139,7 +141,8 @@ async function updateTodo(id, payload) {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      setStatus(`PATCH /api/todolist/row/${id} failed: ${res.status} ${res.statusText}`);
+      const errText = await res.text();
+      setStatus(`PATCH /api/todolist/row/${id} failed: ${res.status} ${res.statusText} ${errText}`);
       return;
     }
     setStatus(`Updated row ${id}.`);
@@ -158,7 +161,8 @@ async function deleteTodo(id) {
       method: "DELETE",
     });
     if (!res.ok) {
-      setStatus(`DELETE /api/todolist/row/${id} failed: ${res.status} ${res.statusText}`);
+      const errText = await res.text();
+      setStatus(`DELETE /api/todolist/row/${id} failed: ${res.status} ${res.statusText} ${errText}`);
       return;
     }
     setStatus(`Deleted row ${id}.`);
