@@ -1,5 +1,5 @@
 const express = require('express');
-const client = require('prom-client');
+const client = require('@prometheus-io/client');
 
 const app = express();
 app.use(express.json()); // lets us read JSON sent by the client
