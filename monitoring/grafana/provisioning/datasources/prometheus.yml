@@ -3,4 +3,4 @@ datasources:
   - name: Prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:8080
+    url: http://prometheus:9090
