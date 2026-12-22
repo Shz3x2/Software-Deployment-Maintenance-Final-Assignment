@@ -1,7 +1,31 @@
 const express = require('express');
 const client = require('@prometheus-io/client');
+const pino = require('pino');
+
+// One JSON object per line. "level" is written as text so Loki can filter on it
+const logger = pino({
+  formatters: { level: (label) => ({ level: label }) },
+  timestamp: pino.stdTimeFunctions.isoTime,
+});
 
 const app = express();
+
+// Log every request. The status code decides the level
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
+    logger[level]({
+      method: req.method,
+      path: req.originalUrl,
+      status: res.statusCode,
+      durationMs: Date.now() - start,
+      err: res.locals.err,
+    }, 'request completed');
+  });
+  next();
+});
+
 app.use(express.json()); // lets us read JSON sent by the client
 
 // Data kept in memory: it is lost when the server restarts
@@ -69,9 +93,11 @@ app.get('/metrics', async (req, res) => {
   res.end(await client.register.metrics());
 });
 
-if (require.main === module) {
-  const port = process.env.PORT || 8000;
-  app.listen(port, () => console.log(`API running on http://localhost:${port}`));
-}
+// Errors end up here: invalid JSON (400) or a bug in our code (500)
+app.use((err, req, res, next) => {
+  const status = err.status || 500;
+  if (status >= 500) res.locals.err = pino.stdSerializers.err(err);
+  res.status(status).json({ error: status >= 500 ? 'internal error' : 'bad request' });
+});
 
-module.exports = app;
+app.listen(8000, () => logger.info({ port: 8000 }, 'API started'));
