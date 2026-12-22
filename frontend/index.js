@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:3000/api/";
+const BASE_URL = "http://localhost:8000/api/";
 
 const API_BASE = BASE_URL.endsWith("/") ? BASE_URL : `${BASE_URL}/`;
 const HEALTH_URL = new URL("/heath", API_BASE).toString();
