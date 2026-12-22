@@ -2,6 +2,9 @@
   "name": "frontend",
   "private": true,
   "scripts": {
-    "start": "npx serve ."
+    "start": "serve ."
+  },
+  "dependencies": {
+    "serve": "14.2.8"
   }
 }
