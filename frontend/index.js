@@ -108,17 +108,17 @@ async function getTodoList() {
   }
 }
 
-// PUT /api/todolist/row/<id>
+// POST /api/todolist/row/<id>
 async function addTodo(id, text) {
   setStatus(`Adding row ${id}...`);
   try {
     const res = await fetch(`${API_BASE}todolist/row/${encodeURIComponent(id)}`, {
-      method: "PUT",
+      method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, text, completed: false }),
     });
     if (!res.ok) {
-      setStatus(`PUT /api/todolist/row/${id} failed: ${res.status} ${res.statusText}`);
+      setStatus(`POST /api/todolist/row/${id} failed: ${res.status} ${res.statusText}`);
       return;
     }
     setStatus(`Added row ${id}.`);
