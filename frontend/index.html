@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>TODO List</title>
+  </head>
+  <body>
+    <h1>TODO List</h1>
+
+    <div>
+      <button id="health-btn" type="button">Check Health (GET /heath)</button>
+      <span id="health-status"></span>
+    </div>
+
+    <hr />
+
+    <form id="add-form">
+      <input id="todo-id" type="text" placeholder="ID (auto if empty)" />
+      <input id="todo-text" type="text" placeholder="New todo..." required />
+      <button type="submit">+ Add Element</button>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </form>
+
+    <p id="status"></p>
+    <ul id="todo-list"></ul>
+
+    <script src="./index.js"></script>
+  </body>
+</html>
