@@ -1,0 +1,68 @@
+const express = require('express');
+const client = require('prom-client');
+
+const app = express();
+app.use(express.json()); // lets us read JSON sent by the client
+
+// Data kept in memory: it is lost when the server restarts
+const todos = new Map();
+
+// Metrics for Prometheus
+client.collectDefaultMetrics();
+const requests = new client.Counter({
+  name: 'http_requests_total',
+  help: 'Number of HTTP requests',
+  labelNames: ['method', 'status'],
+});
+app.use((req, res, next) => {
+  res.on('finish', () => requests.inc({ method: req.method, status: res.statusCode }));
+  next();
+});
+
+// Read all
+app.get('/api/todolist', (req, res) => {
+  res.json([...todos.values()]);
+});
+
+// Add
+app.post('/api/todolist/row/:id', (req, res) => {
+  const { id } = req.params;
+  const { title, done = false } = req.body ?? {};
+  if (typeof title !== 'string' || !title.trim() || typeof done !== 'boolean') {
+    return res.status(400).json({ error: 'title (text) is required, done must be true/false' });
+  }
+  if (todos.has(id)) return res.status(409).json({ error: 'id already exists' });
+  const todo = { id, title, done };
+  todos.set(id, todo);
+  res.status(201).json(todo);
+});
+
+// Rename and/or change true/false
+app.put('/api/todolist/row/:id', (req, res) => {
+  const todo = todos.get(req.params.id);
+  if (!todo) return res.status(404).json({ error: 'not found' });
+  const { title, done } = req.body ?? {};
+  if ((title === undefined && done === undefined) ||
+      (title !== undefined && (typeof title !== 'string' || !title.trim())) ||
+      (done !== undefined && typeof done !== 'boolean')) {
+    return res.status(400).json({ error: 'send a valid title and/or done' });
+  }
+  if (title !== undefined) todo.title = title;
+  if (done !== undefined) todo.done = done;
+  res.json(todo);
+});
+
+// Delete
+app.delete('/api/todolist/row/:id', (req, res) => {
+  if (!todos.delete(req.params.id)) return res.status(404).json({ error: 'not found' });
+  res.status(204).end();
+});
+
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', client.register.contentType);
+  res.end(await client.register.metrics());
+});
+
+app.listen(8000, () => console.log('API running on http://localhost:8000'));
