@@ -15,7 +15,7 @@ docker compose up --build   # stop with: docker compose down
 | Frontend | http://localhost:3000 | Todo List UI |
 | Backend API | http://localhost:8000 | `/health`, `/metrics`, `/api/todolist` |
 | Grafana | http://localhost:3001 | Login: `admin` / `admin` |
-| Prometheus | http://localhost:8080 | Scrapes backend `/metrics` |
+| Prometheus | http://localhost:9090 | Scrapes backend `/metrics` |
 | Loki | http://localhost:3100 | Backend JSON logs via Promtail |
 
 ## Run Locally & Tests
