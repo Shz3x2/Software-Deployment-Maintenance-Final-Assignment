@@ -69,4 +69,9 @@ app.get('/metrics', async (req, res) => {
   res.end(await client.register.metrics());
 });
 
-app.listen(8000, () => console.log('API running on http://localhost:8000'));
+if (require.main === module) {
+  const port = process.env.PORT || 8000;
+  app.listen(port, () => console.log(`API running on http://localhost:${port}`));
+}
+
+module.exports = app;
