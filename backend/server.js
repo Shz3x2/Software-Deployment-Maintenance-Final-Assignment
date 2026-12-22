@@ -100,9 +100,7 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: status >= 500 ? 'internal error' : 'bad request' });
 });
 
-if (require.main === module) {
-  const port = process.env.PORT || 8000;
-  app.listen(port, () => logger.info({ port }, 'API started'));
-}
+const PORT = process.env.PORT || 8000;
+app.listen(PORT, () => logger.info({ port: Number(PORT) }, 'API started'));
 
 module.exports = app;
